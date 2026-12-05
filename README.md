@@ -1,5 +1,10 @@
 # ROS 2 4-DOF Robotic Arm: URDF, Gazebo Simulation & Servo Hardware Control
 
+| Name | ID |
+| :--- | :--- |
+| Mohamed Alaaeldin Megahed | 9591 |
+| Yousef Mohamed Shaban | 9579 |
+
 A complete **ROS 2 Jazzy** project modelling a 4-DOF robotic arm in URDF, simulating and visualizing it simultaneously in **Gazebo (`gz sim`)** and **RViz2**, controlling it with `trajectory_msgs/msg/JointTrajectory` messages, and driving physical PWM servo motors through a microcontroller over USB serial.
 
 ---
