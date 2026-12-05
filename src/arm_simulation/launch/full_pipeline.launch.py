@@ -28,8 +28,8 @@ def generate_launch_description():
     )
     serial_port_arg = DeclareLaunchArgument(
         'serial_port',
-        default_value='/dev/ttyACM0',
-        description='Serial port connected to the microcontroller (e.g. /dev/ttyACM0 or /dev/ttyUSB0).',
+        default_value='/dev/ttyUSB0',
+        description='Serial port connected to the Arduino Nano (typically /dev/ttyUSB0 or /dev/ttyACM0).',
     )
     baud_rate_arg = DeclareLaunchArgument(
         'baud_rate',

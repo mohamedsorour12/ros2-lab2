@@ -5,7 +5,7 @@
 | Mohamed Alaaeldin Megahed | 9591 |
 | Yousef Mohamed Shaban | 9579 |
 
-A complete **ROS 2 Jazzy** project modelling a 4-DOF robotic arm in URDF, simulating and visualizing it simultaneously in **Gazebo (`gz sim`)** and **RViz2**, controlling it with `trajectory_msgs/msg/JointTrajectory` messages, and driving physical PWM servo motors through a microcontroller over USB serial.
+A complete **ROS 2 Jazzy** project modelling a 4-DOF robotic arm in URDF, simulating and visualizing it simultaneously in **Gazebo (`gz sim`)** and **RViz2**, controlling it with `trajectory_msgs/msg/JointTrajectory` messages, and driving **2 physical PWM servo motors** through an **Arduino Nano** over USB serial.
 
 ---
 
@@ -25,17 +25,17 @@ A complete **ROS 2 Jazzy** project modelling a 4-DOF robotic arm in URDF, simula
 │ (50 Hz interpolator)│          │ (20 Hz rad → 0..180°)  │
 └──────────┬──────────┘          └───────────┬────────────┘
            │ /arm/joint{1..4}/cmd_pos        │ USB Serial (115200 8N1)
-           ▼                                 │ S,<j1>,<j2>,<j3>,<j4>\n
+           ▼                                 │ S,<j1>,<j2>\n
 ┌─────────────────────┐                      ▼
 │    ros_gz_bridge    │          ┌────────────────────────┐
-└────┬───────────▲────┘          │ Microcontroller        │
-     │           │               │ (Arduino / ESP32 /     │
-     ▼           │               │  Raspberry Pi Pico)    │
-┌────────────────┴────┐          └───────────┬────────────┘
-│   Gazebo (gz sim)   │                      │ 50 Hz PWM
-│ JointPositionCtrl + │                      ▼
-│ JointStatePublisher │          ┌────────────────────────┐
-└─────────────────────┘          │  Physical Servo Motors │
+└────┬───────────▲────┘          │      Arduino Nano      │
+     │           │               │    (D9 & D10 PWM)      │
+     ▼           │               └───────────┬────────────┘
+┌────────────────┴────┐                      │ 50 Hz PWM
+│   Gazebo (gz sim)   │                      ▼
+│ JointPositionCtrl + │          ┌────────────────────────┐
+│ JointStatePublisher │          │    2 Servo Motors      │
+└─────────────────────┘          │ (Base + Shoulder/L2)   │
                  │               └────────────────────────┘
                  │ /joint_states (via ros_gz_bridge)
                  ▼
@@ -45,7 +45,7 @@ A complete **ROS 2 Jazzy** project modelling a 4-DOF robotic arm in URDF, simula
                                  └────────────────────────┘
 ```
 
-One command published on `/arm_controller/joint_trajectory` moves the arm in **Gazebo**, **RViz2**, and the **real servo motors** at the same time.
+One command published on `/arm_controller/joint_trajectory` moves all 4 joints in **Gazebo** and **RViz2** while simultaneously driving the **2 real servo motors** (`joint1` and `joint2`) via the Arduino Nano.
 
 ---
 
@@ -65,12 +65,12 @@ world → (world_to_base [fixed]) → base_link → joint1 → L1 → joint2 →
 | `L3` | **9 cm** (0.09 m) length | Box (`0.030 × 0.030 × 0.09 m`) | 0.15 kg | Upper arm leading to the end effector |
 | `end_effector` | **6 cm** (0.06 m) length | Two-finger gripper (`0.024 × 0.044 × 0.06 m`) | 0.08 kg | Gripper from `joint4` to tip |
 
-| Joint | Type | Parent → Child | Axis | Limits (rad) | Servo Mapping |
+| Joint | Type | Parent → Child | Axis | Limits (rad) | Hardware Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `joint1` | `revolute` | `base_link → L1` | Z (`0 0 1`) | `[-1.5708, +1.5708]` | Servo 1 (Base yaw) |
-| `joint2` | `revolute` | `L1 → L2` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | Servo 2 (Shoulder pitch) |
-| `joint3` | `revolute` | `L2 → L3` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | Servo 3 (Elbow pitch) |
-| `joint4` | `revolute` | `L3 → end_effector` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | Servo 4 (Wrist pitch) |
+| `joint1` | `revolute` | `base_link → L1` | Z (`0 0 1`) | `[-1.5708, +1.5708]` | **Servo 1 — Arduino Nano `D9`** (Base rotation) |
+| `joint2` | `revolute` | `L1 → L2` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | **Servo 2 — Arduino Nano `D10`** (Shoulder / L2 pitch) |
+| `joint3` | `revolute` | `L2 → L3` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | Simulation only |
+| `joint4` | `revolute` | `L3 → end_effector` | Y (`0 1 0`) | `[-1.5708, +1.5708]` | Simulation only |
 
 Every physical link defines `<visual>`, `<collision>`, and physically consistent `<inertial>` tags.
 
@@ -82,14 +82,13 @@ Every physical link defines `<visual>`, `<collision>`, and physically consistent
 ros2_robotic_arm/
 ├── README.md
 ├── firmware/
-│   ├── arduino_servo_controller/arduino_servo_controller.ino   # Arduino Uno / Nano (Primary)
-│   ├── esp32_servo_controller/esp32_servo_controller.ino       # ESP32 (Bonus, LEDC PWM)
-│   └── pico_servo_controller/main.py                           # Raspberry Pi Pico (Bonus, MicroPython)
+│   └── arduino_servo_controller/
+│       └── arduino_servo_controller.ino   # Arduino Nano 2-servo firmware (Servo.h)
 └── src/
-    ├── arm_description/        # URDF model, RViz2 config, display launch
-    ├── arm_simulation/         # Gazebo world SDF, ros_gz_bridge YAML, sim & full-pipeline launch files
-    ├── arm_controller/         # Trajectory-to-Gazebo bridge, Python publisher node, Tkinter slider GUI
-    └── arm_hardware_bridge/    # ROS 2 -> microcontroller USB serial bridge node & protocol unit tests
+    ├── arm_description/                   # URDF model, RViz2 config, display launch
+    ├── arm_simulation/                    # Gazebo world SDF, ros_gz_bridge YAML, sim & full-pipeline launch files
+    ├── arm_controller/                    # Trajectory-to-Gazebo bridge, Python publisher node, Tkinter slider GUI
+    └── arm_hardware_bridge/               # ROS 2 -> Arduino Nano USB serial bridge node & protocol unit tests
 ```
 
 ---
@@ -116,7 +115,7 @@ sudo apt install -y \
   python3-pytest
 ```
 
-If using a USB microcontroller on Linux, grant your user serial port access (log out and back in after running):
+Grant your Linux user access to the Arduino Nano USB serial port (log out and back in after running):
 
 ```bash
 sudo usermod -aG dialout $USER
@@ -182,7 +181,7 @@ ros2 run arm_controller trajectory_publisher --ros-args \
   -p duration:=2.0
 ```
 
-You can also publish directly from the CLI (partial `joint_names` lists are supported):
+You can also publish directly from the CLI:
 
 ```bash
 ros2 topic pub --once /arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{
@@ -193,31 +192,31 @@ ros2 topic pub --once /arm_controller/joint_trajectory trajectory_msgs/msg/Joint
 
 Both **Gazebo** and **RViz2** move smoothly together in response to the single message.
 
-### 4. Run the Hardware Bridge Node
+### 4. Run the Arduino Nano Hardware Bridge Node
 
-First upload the firmware (see [Hardware Communication](#hardware-communication) below), then run:
+First upload `firmware/arduino_servo_controller/arduino_servo_controller.ino` to your Arduino Nano, then run:
 
 ```bash
-# Live microcontroller over USB serial (adjust serial_port as needed: /dev/ttyACM0 or /dev/ttyUSB0)
+# Live Arduino Nano over USB serial (typically /dev/ttyUSB0 on Linux)
 ros2 run arm_hardware_bridge serial_bridge --ros-args \
-  -p serial_port:=/dev/ttyACM0 \
+  -p serial_port:=/dev/ttyUSB0 \
   -p baud_rate:=115200
 
 # Dry-run mode (test without hardware connected; logs outgoing serial frames)
 ros2 run arm_hardware_bridge serial_bridge --ros-args -p dry_run:=true
 ```
 
-### 5. Full Pipeline Demo (GUI → Gazebo + RViz2 + Real Servos)
+### 5. Full Pipeline Demo (GUI → Gazebo + RViz2 + 2 Real Servos)
 
 Launch everything in one command:
 
 ```bash
-# Simulation + RViz2 + Slider GUI + Real Hardware
+# Simulation + RViz2 + Slider GUI + Arduino Nano (2 servos)
 ros2 launch arm_simulation full_pipeline.launch.py \
   launch_hardware:=true \
-  serial_port:=/dev/ttyACM0
+  serial_port:=/dev/ttyUSB0
 
-# Or simulation + RViz2 + Slider GUI + Dry-Run Hardware Bridge
+# Or with dry-run hardware bridge (no Arduino connected)
 ros2 launch arm_simulation full_pipeline.launch.py \
   launch_hardware:=true \
   dry_run:=true
@@ -229,80 +228,57 @@ Or run the slider GUI standalone in a separate terminal:
 ros2 run arm_controller arm_gui
 ```
 
-Moving any slider or clicking a preset button publishes a `JointTrajectory` on `/arm_controller/joint_trajectory` that simultaneously drives **Gazebo**, **RViz2**, and the **real servo motors**.
+Moving any slider or clicking a preset button publishes a `JointTrajectory` on `/arm_controller/joint_trajectory` that simultaneously drives **Gazebo**, **RViz2**, and the **2 real servo motors** on the Arduino Nano.
 
 ---
 
-## Hardware Communication
+## Hardware Communication (Arduino Nano + 2 Servos)
 
 ### Chosen Transport & Message Format
 
+- **Microcontroller:** Arduino Nano (ATmega328P)
+- **Actuators:** 2 PWM Servo Motors (`joint1` base rotation + `joint2` shoulder/L2 arm joint)
 - **Transport:** USB Serial via `pyserial` (`115200` baud, 8 data bits, no parity, 1 stop bit — `8N1`).
-  - Chosen for universal cross-board compatibility (Arduino, ESP32, Raspberry Pi Pico), deterministic low latency, and zero network configuration.
 - **Message Format:** Newline-terminated ASCII CSV frame prefixed with `S,`:
 
   ```text
-  S,<servo1_deg>,<servo2_deg>,<servo3_deg>,<servo4_deg>\n
+  S,<servo1_deg>,<servo2_deg>\n
   ```
 
-  - Example: `S,147,119,90,90\n`
-  - Every value is an integer clamped to `[0, 180]` degrees before transmission.
-  - The microcontroller validates the `S,` header and integer tokens, clamps values defensively to `[0, 180]`, updates the servo PWM outputs, and replies `OK,<j1>,<j2>,<j3>,<j4>\n`.
-  - Frames with 2 angles (`S,<j1>,<j2>\n`) are also accepted when testing manually in the Serial Monitor.
+  - Example: `S,147,119\n`
+  - Both values are integers clamped to `[0, 180]` degrees before sending.
+  - The Arduino Nano firmware validates the `S,` header and integer tokens, clamps values defensively to `[0, 180]`, updates the two PWM servo outputs via `Servo.h`, and replies `OK,<servo1_deg>,<servo2_deg>\n`.
 
 - **Angle Conversion & Clamping:**
-  - Each URDF joint ranges over `[-π/2, +π/2]` radians with `0.0 rad` as the neutral pose.
+  - Each URDF joint ranges over `[-π/2, +π/2]` radians with `0.0 rad` as the neutral pose (`90°` on the servo).
   - Conversion formula:
 
     $$\theta_{\text{servo}} = \operatorname{clamp}\!\Big(\operatorname{round}\big(90.0 + \operatorname{deg}(\theta_{\text{rad}})\big),\; 0,\; 180\Big)$$
 
-  - Per-joint offsets (`zero_offsets_deg`) and direction inversion (`invert_joints`) can be customized via ROS 2 parameters on `serial_bridge`.
+  - Per-joint offsets (`zero_offsets_deg`, default `[90.0, 90.0]`) and direction inversion (`invert_joints`, default `[False, False]`) can be adjusted via ROS 2 parameters on `serial_bridge`.
 
-### Wiring & Pin Mapping
+### Uploading the Firmware
 
-> **Power Note:** Power the servos from an external **5 V** supply rated for the servo stall current (e.g. 5 V / 2 A+ for 2–4 servos). Always connect the **external supply GND** and the **microcontroller GND** together (common ground).
+1. Open `firmware/arduino_servo_controller/arduino_servo_controller.ino` in the **Arduino IDE** (uses only the built-in `Servo.h` library — no extra libraries required).
+2. Select **Tools → Board → Arduino Nano**.
+3. Select **Tools → Processor → ATmega328P** *(for most Nano clones with a CH340 USB chip, select **ATmega328P (Old Bootloader)** if upload fails)*.
+4. Select the serial port (typically `/dev/ttyUSB0` on Linux or `COMx` on Windows) and click **Upload**.
 
-#### Primary Target: Arduino Uno / Nano (`firmware/arduino_servo_controller/arduino_servo_controller.ino`)
-
-Upload directly from the Arduino IDE (uses only the built-in `Servo.h` library).
-
-| Board Pin | Connects To | Joint | Required |
-| :--- | :--- | :--- | :--- |
-| **D9** | Servo 1 signal wire (Base rotation) | `joint1` | Yes |
-| **D10** | Servo 2 signal wire (Shoulder / L2 pitch) | `joint2` | Yes |
-| **D11** | Servo 3 signal wire (Elbow / L3 pitch) | `joint3` | Optional |
-| **D6** | Servo 4 signal wire (Wrist / Gripper pitch) | `joint4` | Optional |
-| **GND** | Common ground with external 5 V servo power supply | — | Yes |
-
-#### Alternative Board: ESP32 (`firmware/esp32_servo_controller/esp32_servo_controller.ino`)
-
-Uses built-in LEDC 50 Hz hardware PWM (no external libraries required).
+### Wiring & Pin Mapping (Arduino Nano)
 
 | Board Pin | Connects To | Joint |
 | :--- | :--- | :--- |
-| **GPIO 13** | Servo 1 signal wire (Base rotation) | `joint1` |
-| **GPIO 12** | Servo 2 signal wire (Shoulder / L2 pitch) | `joint2` |
-| **GPIO 14** | Servo 3 signal wire (Elbow / L3 pitch) | `joint3` |
-| **GPIO 27** | Servo 4 signal wire (Wrist / Gripper pitch) | `joint4` |
-| **GND** | Common ground with external 5 V servo power supply | — |
+| **D9** | Servo 1 signal wire (Base rotation) | `joint1` |
+| **D10** | Servo 2 signal wire (Arm joint — Shoulder / L2) | `joint2` |
+| **GND** | Common ground shared with external 5 V servo power supply | — |
 
-#### Alternative Board: Raspberry Pi Pico (`firmware/pico_servo_controller/main.py`)
-
-Copy `main.py` to a Pico running MicroPython (50 Hz `machine.PWM`).
-
-| Board Pin | Connects To | Joint |
-| :--- | :--- | :--- |
-| **GP2** | Servo 1 signal wire (Base rotation) | `joint1` |
-| **GP3** | Servo 2 signal wire (Shoulder / L2 pitch) | `joint2` |
-| **GP4** | Servo 3 signal wire (Elbow / L3 pitch) | `joint3` |
-| **GP5** | Servo 4 signal wire (Wrist / Gripper pitch) | `joint4` |
-| **GND** | Common ground with external 5 V servo power supply | — |
+> **Power Note:** Power both servos from an external **5 V** power supply (e.g. 5 V / 2 A) rather than the Arduino Nano's 5 V pin so servo current spikes do not brown-out or reset the Nano. Always connect the **external 5 V supply GND** to the **Arduino Nano GND** (common ground).
 
 ---
 
 ## Running Tests
 
-Run the unit tests for trajectory interpolation and the hardware bridge protocol:
+Run the unit tests for trajectory interpolation and the Arduino Nano serial protocol:
 
 ```bash
 colcon test --packages-select arm_controller arm_hardware_bridge

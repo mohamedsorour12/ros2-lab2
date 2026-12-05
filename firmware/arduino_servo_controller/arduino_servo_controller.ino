@@ -1,17 +1,16 @@
 /*
- * ROS 2 Robotic Arm — Arduino Uno / Nano Servo Controller Firmware
+ * ROS 2 Robotic Arm — Arduino Nano 2-Servo Controller Firmware
  *
+ * Board:       Arduino Nano (ATmega328P)
  * Transport:   USB Serial (115200 baud, 8N1)
- * Protocol:    S,<j1_deg>,<j2_deg>,<j3_deg>,<j4_deg>\n
+ * Protocol:    S,<j1_deg>,<j2_deg>\n
  *              Each angle is an integer in [0, 180] degrees (90 = neutral 0 rad).
- *              Two-servo frames (S,<j1_deg>,<j2_deg>\n) are also accepted.
+ *              Example: S,147,119\n
  *
- * Wiring (Arduino Uno / Nano):
- *   D9  -> Servo 1 signal wire (joint1: Base rotation)        [Required]
- *   D10 -> Servo 2 signal wire (joint2: Shoulder / L2 pitch)  [Required]
- *   D11 -> Servo 3 signal wire (joint3: Elbow / L3 pitch)     [Optional]
- *   D6  -> Servo 4 signal wire (joint4: Wrist / Gripper)      [Optional]
- *   GND -> Shared ground with external 5V servo power supply
+ * Wiring (Arduino Nano):
+ *   D9  -> Servo 1 signal wire (joint1: Base rotation)
+ *   D10 -> Servo 2 signal wire (joint2: Shoulder / L2 arm joint)
+ *   GND -> Shared common ground with external 5V servo power supply
  */
 
 #include <Servo.h>
@@ -19,14 +18,14 @@
 #include <string.h>
 
 static const uint32_t SERIAL_BAUD = 115200;
-static const uint8_t NUM_SERVOS = 4;
-static const uint8_t SERVO_PINS[NUM_SERVOS] = {9, 10, 11, 6};
+static const uint8_t NUM_SERVOS = 2;
+static const uint8_t SERVO_PINS[NUM_SERVOS] = {9, 10};
 static const int DEFAULT_ANGLE = 90;
 
 Servo servos[NUM_SERVOS];
-int currentAngles[NUM_SERVOS] = {DEFAULT_ANGLE, DEFAULT_ANGLE, DEFAULT_ANGLE, DEFAULT_ANGLE};
+int currentAngles[NUM_SERVOS] = {DEFAULT_ANGLE, DEFAULT_ANGLE};
 
-static const size_t LINE_BUF_SIZE = 64;
+static const size_t LINE_BUF_SIZE = 32;
 char lineBuf[LINE_BUF_SIZE];
 size_t linePos = 0;
 
@@ -58,10 +57,6 @@ void parseCommandLine(char *line) {
   }
 
   int parsed[NUM_SERVOS];
-  for (uint8_t i = 0; i < NUM_SERVOS; ++i) {
-    parsed[i] = currentAngles[i];
-  }
-
   char *cursor = line + 2;
   uint8_t count = 0;
 
@@ -82,23 +77,21 @@ void parseCommandLine(char *line) {
     }
   }
 
-  // Require at least 2 servo angles (base + arm joint)
-  if (count < 2) {
+  // Require both servo angles (Servo 1 + Servo 2)
+  if (count != NUM_SERVOS) {
     return;
   }
 
-  for (uint8_t i = 0; i < count; ++i) {
+  for (uint8_t i = 0; i < NUM_SERVOS; ++i) {
     currentAngles[i] = parsed[i];
   }
   applyAngles();
 
-  // Acknowledge applied angles for Serial Monitor / host debugging
-  Serial.print(F("OK"));
-  for (uint8_t i = 0; i < NUM_SERVOS; ++i) {
-    Serial.print(',');
-    Serial.print(currentAngles[i]);
-  }
-  Serial.println();
+  // Acknowledge applied angles for Serial Monitor / debugging
+  Serial.print(F("OK,"));
+  Serial.print(currentAngles[0]);
+  Serial.print(',');
+  Serial.println(currentAngles[1]);
 }
 
 void setup() {
@@ -107,7 +100,7 @@ void setup() {
     servos[i].attach(SERVO_PINS[i]);
     servos[i].write(currentAngles[i]);
   }
-  Serial.println(F("READY,90,90,90,90"));
+  Serial.println(F("READY,90,90"));
 }
 
 void loop() {
@@ -121,7 +114,7 @@ void loop() {
       if (linePos < LINE_BUF_SIZE - 1) {
         lineBuf[linePos++] = c;
       } else {
-        // Overflow protection: reset buffer until next newline
+        // Overflow protection: discard until next newline
         linePos = 0;
       }
     }

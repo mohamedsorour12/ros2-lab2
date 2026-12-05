@@ -1,4 +1,4 @@
-"""ROS 2 node bridging /arm_controller/joint_trajectory to physical servos over USB serial."""
+"""ROS 2 node bridging /arm_controller/joint_trajectory to 2 servos on an Arduino Nano over USB serial."""
 
 from __future__ import annotations
 
@@ -9,11 +9,12 @@ import rclpy
 from rclpy.node import Node
 from trajectory_msgs.msg import JointTrajectory
 
-from arm_controller.trajectory_interpolator import (
-    DEFAULT_JOINT_NAMES,
-    TrajectoryInterpolator,
+from arm_controller.trajectory_interpolator import TrajectoryInterpolator
+from arm_hardware_bridge.protocol import (
+    DEFAULT_SERVO_JOINT_NAMES,
+    encode_servo_frame,
+    radians_to_servo_deg,
 )
-from arm_hardware_bridge.protocol import encode_servo_frame, radians_to_servo_deg
 
 try:
     import serial
@@ -22,19 +23,19 @@ except ImportError:  # pragma: no cover
 
 
 class SerialHardwareBridgeNode(Node):
-    """Subscribes to JointTrajectory, interpolates, converts rad->deg, and writes USB serial."""
+    """Subscribes to JointTrajectory, interpolates joint1 & joint2, converts rad->deg, and writes USB serial."""
 
     def __init__(self) -> None:
         super().__init__('serial_bridge')
 
         self.declare_parameter('trajectory_topic', '/arm_controller/joint_trajectory')
-        self.declare_parameter('joint_names', list(DEFAULT_JOINT_NAMES))
-        self.declare_parameter('serial_port', '/dev/ttyACM0')
+        self.declare_parameter('joint_names', list(DEFAULT_SERVO_JOINT_NAMES))
+        self.declare_parameter('serial_port', '/dev/ttyUSB0')
         self.declare_parameter('baud_rate', 115200)
         self.declare_parameter('update_rate_hz', 20.0)
         self.declare_parameter('dry_run', False)
-        self.declare_parameter('zero_offsets_deg', [90.0, 90.0, 90.0, 90.0])
-        self.declare_parameter('invert_joints', [False, False, False, False])
+        self.declare_parameter('zero_offsets_deg', [90.0, 90.0])
+        self.declare_parameter('invert_joints', [False, False])
         self.declare_parameter('reset_delay_sec', 2.0)
 
         topic = str(self.get_parameter('trajectory_topic').value)
@@ -74,7 +75,7 @@ class SerialHardwareBridgeNode(Node):
         self.timer = self.create_timer(period, self._on_timer)
 
         self.get_logger().info(
-            f'Hardware bridge subscribed to {topic} '
+            f'Arduino Nano 2-servo bridge subscribed to {topic} for {self.joint_names} '
             f'(port={self.serial_port}, baud={self.baud_rate}, dry_run={self.dry_run})'
         )
 
@@ -95,13 +96,13 @@ class SerialHardwareBridgeNode(Node):
                 timeout=0.05,
                 write_timeout=0.1,
             )
-            # Wait for Arduino/ESP32 auto-reset bootloader before transmitting
+            # Wait for Arduino Nano auto-reset bootloader before transmitting
             if self.reset_delay_sec > 0.0:
                 time.sleep(self.reset_delay_sec)
             self._serial.reset_input_buffer()
             self._last_sent_angles = None
             self.get_logger().info(
-                f'Connected to microcontroller on {self.serial_port} at {self.baud_rate} baud.'
+                f'Connected to Arduino Nano on {self.serial_port} at {self.baud_rate} baud.'
             )
         except Exception as exc:
             self._serial = None

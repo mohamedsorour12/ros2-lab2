@@ -1,4 +1,4 @@
-"""Unit tests for the hardware bridge serial protocol and angle conversion."""
+"""Unit tests for the Arduino Nano 2-servo serial protocol and angle conversion."""
 
 import math
 
@@ -25,17 +25,18 @@ def test_radians_to_servo_deg_clamping_and_invert():
 
 
 def test_encode_and_decode_roundtrip():
-    frame = encode_servo_frame([147, 119, 90, 45])
-    assert frame == b'S,147,119,90,45\n'
-    assert decode_servo_frame(frame.decode('ascii')) == (147, 119, 90, 45)
+    frame = encode_servo_frame([147, 119])
+    assert frame == b'S,147,119\n'
+    assert decode_servo_frame(frame.decode('ascii')) == (147, 119)
 
 
 def test_encode_clamps_out_of_range():
-    assert encode_servo_frame([-20, 250, 90, 0]) == b'S,0,180,90,0\n'
+    assert encode_servo_frame([-20, 250]) == b'S,0,180\n'
 
 
 def test_decode_rejects_malformed():
     assert decode_servo_frame('') is None
-    assert decode_servo_frame('X,90,90,90,90\n') is None
-    assert decode_servo_frame('S,90,90\n') is None
-    assert decode_servo_frame('S,90,abc,90,90\n') is None
+    assert decode_servo_frame('X,90,90\n') is None
+    assert decode_servo_frame('S,90\n') is None
+    assert decode_servo_frame('S,90,90,90\n') is None
+    assert decode_servo_frame('S,90,abc\n') is None

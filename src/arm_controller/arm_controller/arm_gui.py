@@ -17,10 +17,10 @@ from arm_controller.trajectory_interpolator import DEFAULT_JOINT_NAMES
 from arm_controller.trajectory_publisher import build_joint_trajectory
 
 JOINT_LABELS: Dict[str, str] = {
-    'joint1': 'Joint 1 — Base Yaw (Servo 1)',
-    'joint2': 'Joint 2 — Shoulder / L2 (Servo 2)',
-    'joint3': 'Joint 3 — Elbow / L3 (Servo 3)',
-    'joint4': 'Joint 4 — Wrist / Gripper (Servo 4)',
+    'joint1': 'Joint 1 — Base Yaw (Arduino Nano Servo 1 — D9)',
+    'joint2': 'Joint 2 — Shoulder / L2 (Arduino Nano Servo 2 — D10)',
+    'joint3': 'Joint 3 — Elbow / L3 (Simulation)',
+    'joint4': 'Joint 4 — Wrist / Gripper (Simulation)',
 }
 
 PRESETS: List[Tuple[str, List[float]]] = [

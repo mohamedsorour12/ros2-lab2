@@ -1,11 +1,14 @@
-"""Angle conversion, clamping, and serial packet framing for the servo hardware bridge.
+"""Angle conversion, clamping, and serial packet framing for the 2-servo Arduino Nano bridge.
 
 Wire protocol (ASCII over USB serial at 115200 baud, 8N1):
-    S,<servo1_deg>,<servo2_deg>,<servo3_deg>,<servo4_deg>\n
+    S,<servo1_deg>,<servo2_deg>\n
 
-Where each <servoN_deg> is an integer clamped to [0, 180].
+Where each <servoN_deg> is an integer clamped to [0, 180]:
+  - servo1_deg -> joint1 (Base rotation, Arduino Nano pin D9)
+  - servo2_deg -> joint2 (Shoulder / L2 pitch, Arduino Nano pin D10)
+
 Example:
-    S,90,118,90,90\n
+    S,147,119\n
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from typing import List, Optional, Sequence, Tuple
 SERVO_MIN_DEG: int = 0
 SERVO_MAX_DEG: int = 180
 FRAME_PREFIX: str = 'S'
+DEFAULT_SERVO_JOINT_NAMES: Tuple[str, ...] = ('joint1', 'joint2')
 
 
 def radians_to_servo_deg(
@@ -41,8 +45,8 @@ def encode_servo_frame(angles_deg: Sequence[int]) -> bytes:
     return payload.encode('ascii')
 
 
-def decode_servo_frame(line: str, expected_count: int = 4) -> Optional[Tuple[int, ...]]:
-    """Parse an ASCII servo command frame (mirroring the microcontroller parser).
+def decode_servo_frame(line: str, expected_count: int = 2) -> Optional[Tuple[int, ...]]:
+    """Parse an ASCII servo command frame (mirroring the Arduino Nano parser).
 
     Returns a tuple of clamped integer degrees, or None if the frame is malformed.
     """
@@ -50,7 +54,7 @@ def decode_servo_frame(line: str, expected_count: int = 4) -> Optional[Tuple[int
     if not stripped:
         return None
     parts = stripped.split(',')
-    if parts[0] != FRAME_PREFIX or len(parts) < 1 + expected_count:
+    if parts[0] != FRAME_PREFIX or len(parts) != 1 + expected_count:
         return None
     values: List[int] = []
     for token in parts[1 : 1 + expected_count]:
