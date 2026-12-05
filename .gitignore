@@ -1,0 +1,16 @@
+# ROS 2 workspace build artifacts
+build/
+install/
+log/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

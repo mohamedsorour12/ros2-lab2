@@ -1,0 +1,312 @@
+<?xml version="1.0"?>
+<robot name="robotic_arm">
+
+  <!-- ===================================================================== -->
+  <!-- Materials                                                             -->
+  <!-- ===================================================================== -->
+  <material name="dark_charcoal">
+    <color rgba="0.22 0.24 0.28 1.0"/>
+  </material>
+  <material name="steel_blue">
+    <color rgba="0.18 0.45 0.72 1.0"/>
+  </material>
+  <material name="light_gray">
+    <color rgba="0.78 0.80 0.84 1.0"/>
+  </material>
+  <material name="accent_blue">
+    <color rgba="0.25 0.58 0.85 1.0"/>
+  </material>
+  <material name="safety_orange">
+    <color rgba="0.90 0.42 0.12 1.0"/>
+  </material>
+  <material name="gunmetal">
+    <color rgba="0.14 0.15 0.18 1.0"/>
+  </material>
+
+  <!-- ===================================================================== -->
+  <!-- World anchor (bolts base_link rigidly to the Gazebo working plane)    -->
+  <!-- ===================================================================== -->
+  <link name="world"/>
+
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================================================================== -->
+  <!-- Base link: height = 8 cm (0.08 m) from the working plane              -->
+  <!-- ===================================================================== -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.10 0.10 0.08"/>
+      </geometry>
+      <material name="dark_charcoal"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.10 0.10 0.08"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.001367" ixy="0.0" ixz="0.0"
+               iyy="0.001367" iyz="0.0" izz="0.001667"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- Joint 1: Base rotation (revolute around Z) -> L1 (12 cm)              -->
+  <!-- ===================================================================== -->
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="L1"/>
+    <origin xyz="0 0 0.08" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.5708" upper="1.5708" effort="30.0" velocity="2.0"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+
+  <link name="L1">
+    <visual>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.024" length="0.12"/>
+      </geometry>
+      <material name="steel_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.024" length="0.12"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <mass value="0.35"/>
+      <inertia ixx="0.000470" ixy="0.0" ixz="0.0"
+               iyy="0.000470" iyz="0.0" izz="0.000101"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- Joint 2: Shoulder pitch (revolute around Y) -> L2 (15 cm)             -->
+  <!-- ===================================================================== -->
+  <joint name="joint2" type="revolute">
+    <parent link="L1"/>
+    <child link="L2"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5708" upper="1.5708" effort="30.0" velocity="2.0"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+
+  <link name="L2">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.048"/>
+      </geometry>
+      <material name="gunmetal"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.036 0.036 0.15"/>
+      </geometry>
+      <material name="light_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.036 0.036 0.15"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <mass value="0.25"/>
+      <inertia ixx="0.000496" ixy="0.0" ixz="0.0"
+               iyy="0.000496" iyz="0.0" izz="0.000054"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- Joint 3: Elbow pitch (revolute around Y) -> L3 (9 cm)                 -->
+  <!-- ===================================================================== -->
+  <joint name="joint3" type="revolute">
+    <parent link="L2"/>
+    <child link="L3"/>
+    <origin xyz="0 0 0.15" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5708" upper="1.5708" effort="20.0" velocity="2.0"/>
+    <dynamics damping="0.12" friction="0.02"/>
+  </joint>
+
+  <link name="L3">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.019" length="0.042"/>
+      </geometry>
+      <material name="gunmetal"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.045" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.030 0.030 0.09"/>
+      </geometry>
+      <material name="accent_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.045" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.030 0.030 0.09"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.045" rpy="0 0 0"/>
+      <mass value="0.15"/>
+      <inertia ixx="0.000113" ixy="0.0" ixz="0.0"
+               iyy="0.000113" iyz="0.0" izz="0.000023"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- Joint 4: Wrist pitch (revolute around Y) -> end_effector (6 cm)       -->
+  <!-- ===================================================================== -->
+  <joint name="joint4" type="revolute">
+    <parent link="L3"/>
+    <child link="end_effector"/>
+    <origin xyz="0 0 0.09" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5708" upper="1.5708" effort="10.0" velocity="2.0"/>
+    <dynamics damping="0.08" friction="0.01"/>
+  </joint>
+
+  <link name="end_effector">
+    <!-- Wrist knuckle -->
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.015" length="0.036"/>
+      </geometry>
+      <material name="gunmetal"/>
+    </visual>
+    <!-- Gripper palm (0.00 m to 0.02 m) -->
+    <visual>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.024 0.044 0.02"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <!-- Left gripper finger (0.02 m to 0.06 m -> total 6 cm tip length) -->
+    <visual>
+      <origin xyz="0 0.016 0.04" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.014 0.008 0.04"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <!-- Right gripper finger (0.02 m to 0.06 m -> total 6 cm tip length) -->
+    <visual>
+      <origin xyz="0 -0.016 0.04" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.014 0.008 0.04"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.03" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.024 0.044 0.06"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.03" rpy="0 0 0"/>
+      <mass value="0.08"/>
+      <inertia ixx="0.000037" ixy="0.0" ixz="0.0"
+               iyy="0.000028" iyz="0.0" izz="0.000017"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- Gazebo (gz sim) System Plugins                                        -->
+  <!-- ===================================================================== -->
+  <gazebo>
+    <!-- Publish simulated joint states back to ROS 2 via ros_gz_bridge -->
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/world/arm_world/model/robotic_arm/joint_state</topic>
+      <joint_name>joint1</joint_name>
+      <joint_name>joint2</joint_name>
+      <joint_name>joint3</joint_name>
+      <joint_name>joint4</joint_name>
+    </plugin>
+
+    <!-- Joint 1 Position Controller -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>joint1</joint_name>
+      <topic>/arm/joint1/cmd_pos</topic>
+      <initial_position>0.0</initial_position>
+      <p_gain>10.0</p_gain>
+      <i_gain>0.2</i_gain>
+      <d_gain>0.8</d_gain>
+      <i_max>2.0</i_max>
+      <i_min>-2.0</i_min>
+      <cmd_max>30.0</cmd_max>
+      <cmd_min>-30.0</cmd_min>
+    </plugin>
+
+    <!-- Joint 2 Position Controller -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>joint2</joint_name>
+      <topic>/arm/joint2/cmd_pos</topic>
+      <initial_position>0.0</initial_position>
+      <p_gain>12.0</p_gain>
+      <i_gain>1.0</i_gain>
+      <d_gain>1.0</d_gain>
+      <i_max>5.0</i_max>
+      <i_min>-5.0</i_min>
+      <cmd_max>30.0</cmd_max>
+      <cmd_min>-30.0</cmd_min>
+    </plugin>
+
+    <!-- Joint 3 Position Controller -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>joint3</joint_name>
+      <topic>/arm/joint3/cmd_pos</topic>
+      <initial_position>0.0</initial_position>
+      <p_gain>6.0</p_gain>
+      <i_gain>0.5</i_gain>
+      <d_gain>0.5</d_gain>
+      <i_max>3.0</i_max>
+      <i_min>-3.0</i_min>
+      <cmd_max>20.0</cmd_max>
+      <cmd_min>-20.0</cmd_min>
+    </plugin>
+
+    <!-- Joint 4 Position Controller -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>joint4</joint_name>
+      <topic>/arm/joint4/cmd_pos</topic>
+      <initial_position>0.0</initial_position>
+      <p_gain>2.5</p_gain>
+      <i_gain>0.2</i_gain>
+      <d_gain>0.2</d_gain>
+      <i_max>1.5</i_max>
+      <i_min>-1.5</i_min>
+      <cmd_max>10.0</cmd_max>
+      <cmd_min>-10.0</cmd_min>
+    </plugin>
+  </gazebo>
+
+</robot>
