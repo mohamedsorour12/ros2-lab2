@@ -95,20 +95,20 @@ ros2_robotic_arm/
 
 ## Dependencies
 
-Target environment: **Ubuntu 24.04** with **ROS 2 Jazzy** and **Gazebo (`gz sim`)**.
+Supports both **ROS 2 Jazzy (Ubuntu 24.04 + Gazebo Harmonic)** and **ROS 2 Humble (Ubuntu 22.04 + Gazebo Fortress)** — the launch file detects your ROS 2 / Gazebo version automatically.
 
-Install required packages:
+Install required packages (uses your active `$ROS_DISTRO`, e.g. `jazzy` or `humble`):
 
 ```bash
 sudo apt update
 sudo apt install -y \
-  ros-jazzy-robot-state-publisher \
-  ros-jazzy-joint-state-publisher \
-  ros-jazzy-joint-state-publisher-gui \
-  ros-jazzy-rviz2 \
-  ros-jazzy-ros-gz \
-  ros-jazzy-ros-gz-sim \
-  ros-jazzy-ros-gz-bridge \
+  ros-$ROS_DISTRO-robot-state-publisher \
+  ros-$ROS_DISTRO-joint-state-publisher \
+  ros-$ROS_DISTRO-joint-state-publisher-gui \
+  ros-$ROS_DISTRO-rviz2 \
+  ros-$ROS_DISTRO-ros-gz \
+  ros-$ROS_DISTRO-ros-gz-sim \
+  ros-$ROS_DISTRO-ros-gz-bridge \
   python3-colcon-common-extensions \
   python3-serial \
   python3-tk \
@@ -129,7 +129,8 @@ sudo usermod -aG dialout $USER
 git clone https://github.com/mohamedsorour12/ros2-lab2.git ros2_robotic_arm
 cd ros2_robotic_arm
 
-source /opt/ros/jazzy/setup.bash
+# Source your installed ROS 2 distro (/opt/ros/jazzy/setup.bash or /opt/ros/humble/setup.bash)
+source /opt/ros/$ROS_DISTRO/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ```
